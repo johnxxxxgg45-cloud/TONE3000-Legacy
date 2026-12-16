@@ -1,4 +1,4 @@
-name: TONE3000 Legacy Build
+name: TONE3000 Legacy Build V2
 
 on:
   workflow_dispatch:
@@ -25,15 +25,21 @@ jobs:
         run: |
           Expand-Archive -Path "TONE3000-Legacy.zip" -DestinationPath "source" -Force
 
-      - name: Baixar dependencias
+      - name: Baixar dependencias corrigidas
         shell: bash
         working-directory: source/tone3000-plugin-main
         run: |
-          git init
-          git submodule add --force https://github.com/sdatkinson/NeuralAmpModelerCore.git plugin/NeuralAmpModelerCore
-          git submodule add --force https://github.com/sdatkinson/AudioDSPTools.git plugin/AudioDSPTools
-          git submodule add --force https://github.com/tone-3000/nam-a2-engine.git plugin/nam-a2-engine
-          git submodule update --init --recursive
+          set -e
+
+          rm -rf plugin/NeuralAmpModelerCore
+          rm -rf plugin/AudioDSPTools
+          rm -rf plugin/nam-a2-engine
+
+          git clone --recursive https://github.com/sdatkinson/NeuralAmpModelerCore.git plugin/NeuralAmpModelerCore
+
+          git clone --recursive https://github.com/sdatkinson/AudioDSPTools.git plugin/AudioDSPTools
+
+          git clone --recursive https://github.com/tone-3000/nam-a2-engine.git plugin/nam-a2-engine
 
       - name: Configurar MSVC
         uses: ilammy/msvc-dev-cmd@v1
@@ -49,7 +55,7 @@ jobs:
             -DBUILD_AAX=OFF \
             -DT3K_BUILD_UI_TESTBED=OFF
 
-      - name: Compilar
+      - name: Compilar TONE3000
         shell: bash
         working-directory: source/tone3000-plugin-main
         run: |
