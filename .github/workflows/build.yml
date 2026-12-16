@@ -1,0 +1,65 @@
+name: TONE3000 Legacy Build
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Juntar partes do ZIP
+        shell: cmd
+        run: |
+          copy /b TONE3000-Legacy.part00+TONE3000-Legacy.part01 TONE3000-Legacy.zip
+
+      - name: Extrair projeto
+        shell: pwsh
+        run: |
+          Expand-Archive -Path "TONE3000-Legacy.zip" -DestinationPath "source" -Force
+
+      - name: Baixar dependencias
+        shell: bash
+        working-directory: source/tone3000-plugin-main
+        run: |
+          git init
+          git submodule add --force https://github.com/sdatkinson/NeuralAmpModelerCore.git plugin/NeuralAmpModelerCore
+          git submodule add --force https://github.com/sdatkinson/AudioDSPTools.git plugin/AudioDSPTools
+          git submodule add --force https://github.com/tone-3000/nam-a2-engine.git plugin/nam-a2-engine
+          git submodule update --init --recursive
+
+      - name: Configurar MSVC
+        uses: ilammy/msvc-dev-cmd@v1
+        with:
+          arch: x64
+
+      - name: Configurar CMake
+        shell: bash
+        working-directory: source/tone3000-plugin-main
+        run: |
+          cmake -S . -B build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DBUILD_AAX=OFF \
+            -DT3K_BUILD_UI_TESTBED=OFF
+
+      - name: Compilar
+        shell: bash
+        working-directory: source/tone3000-plugin-main
+        run: |
+          cmake --build build --config Release --parallel 2
+
+      - name: Disponibilizar executaveis
+        uses: actions/upload-artifact@v4
+        with:
+          name: TONE3000-Legacy-Windows-x64
+          path: |
+            source/**/build/**/*_artefacts/**
+          if-no-files-found: error
+          retention-days: 30
